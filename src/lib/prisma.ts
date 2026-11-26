@@ -1,42 +1,34 @@
 import { PrismaClient } from '@prisma/client';
 
-function getDatabaseUrl(): string | undefined {
-  const candidates = [
-    process.env.DATABASE_URL_POOLED,
-    process.env.POSTGRES_URL,
-    process.env.DATABASE_URL,
-  ].filter((u): u is string => Boolean(u && (u.startsWith('postgres://') || u.startsWith('postgresql://'))));
-
-  const raw = candidates[0];
+function buildDatasourceUrl(): string | undefined {
+  const raw = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL;
   if (!raw) return undefined;
-
   try {
-    const url = new URL(raw);
-    if (process.env.NODE_ENV === 'production') {
-      if (!url.searchParams.has('connection_limit')) {
-        url.searchParams.set('connection_limit', '1');
-      }
-      if (!url.searchParams.has('pool_timeout')) {
-        url.searchParams.set('pool_timeout', '20');
-      }
-      if (url.hostname.includes('pooler') && !url.searchParams.has('pgbouncer')) {
-        url.searchParams.set('pgbouncer', 'true');
-      }
+    const u = new URL(raw);
+    const limit = Number(u.searchParams.get('connection_limit') || '0');
+    if (!limit || limit < 5) {
+      u.searchParams.set('connection_limit', '5');
     }
-    return url.toString();
+    if (!u.searchParams.has('pool_timeout')) {
+      u.searchParams.set('pool_timeout', '30');
+    }
+    if (!u.searchParams.has('connect_timeout')) {
+      u.searchParams.set('connect_timeout', '15');
+    }
+    return u.toString();
   } catch {
     return raw;
   }
 }
 
 const globalForPrisma = globalThis as unknown as { prisma: PrismaClient };
-const dbUrl = getDatabaseUrl();
+const datasourceUrl = buildDatasourceUrl();
 
 export const prisma =
   globalForPrisma.prisma ||
   new PrismaClient({
-    ...(dbUrl ? { datasources: { db: { url: dbUrl } } } : {}),
+    ...(datasourceUrl ? { datasources: { db: { url: datasourceUrl } } } : {}),
     log: process.env.NODE_ENV === 'development' ? ['error', 'warn'] : ['error'],
   });
 
-globalForPrisma.prisma = prisma;
+if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;

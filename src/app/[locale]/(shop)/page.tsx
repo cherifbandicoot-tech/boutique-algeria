@@ -1,9 +1,14 @@
 import { prisma } from '@/lib/prisma';
-import { HeroSection } from '@/components/shop/HeroSection';
+import { HeroSection, type ProductCardItem } from '@/components/shop/HeroSection';
 
 export const dynamic = 'force-dynamic';
 
-export default async function HomePage() {
+let lastCatalog: {
+  products: ProductCardItem[];
+  categories: { id: string; slug: string; nameFr: string; nameAr: string; nameEn: string }[];
+} | null = null;
+
+async function fetchCatalog() {
   const [products, categories] = await Promise.all([
     prisma.product.findMany({
       where: { isActive: true },
@@ -13,7 +18,7 @@ export default async function HomePage() {
     prisma.category.findMany({ orderBy: { createdAt: 'asc' } }),
   ]);
 
-  const formatted = products.map((p) => ({
+  const formatted: ProductCardItem[] = products.map((p) => ({
     id: p.id,
     slug: p.slug,
     titleFr: p.titleFr,
@@ -34,5 +39,25 @@ export default async function HomePage() {
     img: p.images[0]?.url || 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=80',
   }));
 
-  return <HeroSection products={formatted} categories={categories} />;
+  lastCatalog = { products: formatted, categories };
+  return lastCatalog;
+}
+
+export default async function HomePage() {
+  try {
+    const data = await fetchCatalog();
+    return <HeroSection products={data.products} categories={data.categories} />;
+  } catch {
+    try {
+      const data = await fetchCatalog();
+      return <HeroSection products={data.products} categories={data.categories} />;
+    } catch {
+      return (
+        <HeroSection
+          products={lastCatalog?.products || []}
+          categories={lastCatalog?.categories || []}
+        />
+      );
+    }
+  }
 }
