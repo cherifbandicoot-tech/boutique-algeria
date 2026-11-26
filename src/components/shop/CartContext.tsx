@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect } from 'react';
+import { trackFbEvent } from '@/lib/meta-pixel';
 
 export interface CartItem {
   productId: string;
@@ -62,6 +63,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
       return [...prev, { ...newItem, quantity: 1 }];
     });
+    trackFbEvent('AddToCart', { content_ids: [newItem.productId], content_name: newItem.titleFr, content_type: 'product', value: newItem.priceDzd, currency: 'DZD' });
     setIsOpen(true);
   };
 

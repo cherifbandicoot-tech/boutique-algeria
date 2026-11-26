@@ -8,6 +8,7 @@ import { CartDrawer } from '@/components/shop/CartDrawer';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { WhatsAppButton } from '@/components/layout/WhatsAppButton';
+import { MetaPixel } from '@/components/analytics/MetaPixel';
 import { getSiteSettings } from '@/lib/settings';
 import '../globals.css';
 
@@ -50,7 +51,8 @@ export default async function LocaleLayout({
           <SiteSettingsProvider settings={settings}>
             <SmoothProvider>
               <CartProvider>
-                <Navbar />
+                <MetaPixel />
+              <Navbar />
                 <CartDrawer />
                 <main className="min-h-screen">{children}</main>
                 <Footer />

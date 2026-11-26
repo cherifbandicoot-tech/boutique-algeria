@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCart } from './CartContext';
+import { trackFbEvent } from '@/lib/meta-pixel';
 import { useSiteSettings } from './SiteSettingsContext';
 import { ALGERIA_WILAYAS } from '@/lib/wilayas';
 
@@ -84,6 +85,17 @@ export function CartDrawer() {
   const [address, setAddress] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    if (isOpen && items.length > 0) {
+      trackFbEvent('InitiateCheckout', {
+        content_ids: items.map((i) => i.productId),
+        num_items: items.reduce((s, i) => s + i.quantity, 0),
+        value: subtotalDzd,
+        currency: 'DZD',
+      });
+    }
+  }, [isOpen]);
   const [receipt, setReceipt] = useState<OrderReceipt | null>(null);
 
   const [communes, setCommunes] = useState<CommuneOption[]>([]);
@@ -237,6 +249,14 @@ export function CartDrawer() {
       if (!res.ok) {
         setErrorMsg(data.error || 'Une erreur est survenue lors de la commande.');
       } else {
+        trackFbEvent('Purchase', {
+          content_ids: items.map((i) => i.productId),
+          content_type: 'product',
+          num_items: items.reduce((s, i) => s + i.quantity, 0),
+          value: data.totalDzd ?? totalDzd,
+          currency: 'DZD',
+          order_id: data.orderNumber,
+        });
         setReceipt(data);
         clearCart();
         setAppliedPromo(null);

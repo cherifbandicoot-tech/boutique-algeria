@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Truck, ShieldCheck, Sparkles, Ruler, Building2, Clock, Zap } from 'lucide-react';
 import { useCart } from '@/components/shop/CartContext';
+import { trackFbEvent } from '@/lib/meta-pixel';
 import { useSiteSettings } from '@/components/shop/SiteSettingsContext';
 import { ALGERIA_WILAYAS } from '@/lib/wilayas';
 
@@ -51,6 +52,16 @@ export function ProductDetailClient({ product, locale }: { product: ProductData;
   const [selectedSize, setSelectedSize] = useState<string>(sizes[0] || 'Standard');
   const [selectedColor, setSelectedColor] = useState<string>(colors[0]?.colorName || 'Standard');
   const [activeImage, setActiveImage] = useState<string>(product.images[0]?.url || '');
+
+  useEffect(() => {
+    trackFbEvent('ViewContent', {
+      content_ids: [product.id],
+      content_name: product.titleFr,
+      content_type: 'product',
+      value: product.priceDzd,
+      currency: 'DZD',
+    });
+  }, [product.id, product.titleFr, product.priceDzd]);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
 
   const [wilayaCode, setWilayaCode] = useState(16);
